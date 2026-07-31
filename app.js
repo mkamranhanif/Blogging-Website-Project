@@ -17,9 +17,12 @@ const {
 const app = express();
 const PORT = process.env.PORT || 8000;
 
+const MONGO_URL = process.env.MONGO_URL || "mongodb://127.0.0.1:27017/blogify";
+
 mongoose
-  .connect(process.env.MONGO_URL)
-  .then((e) => console.log("MongoDB Connected"));
+  .connect(MONGO_URL)
+  .then((e) => console.log("MongoDB Connected"))
+  .catch((err) => console.error("MongoDB Connection Error:", err));
 
 app.set("view engine", "ejs");
 app.set("views", path.resolve("./views"));

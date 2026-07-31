@@ -4,11 +4,11 @@ const User = require("../models/user");
 const router = Router();
 
 router.get("/signin", (req, res) => {
-  return res.render("signin");
+  return res.render("signin", { user: req.user });
 });
 
 router.get("/signup", (req, res) => {
-  return res.render("signup");
+  return res.render("signup", { user: req.user });
 });
 
 router.post("/signin", async (req, res) => {
@@ -19,6 +19,7 @@ router.post("/signin", async (req, res) => {
     return res.cookie("token", token).redirect("/");
   } catch (error) {
     return res.render("signin", {
+      user: req.user,
       error: "Incorrect Email or Password",
     });
   }
@@ -30,12 +31,24 @@ router.get("/logout", (req, res) => {
 
 router.post("/signup", async (req, res) => {
   const { fullName, email, password } = req.body;
-  await User.create({
-    fullName,
-    email,
-    password,
-  });
-  return res.redirect("/");
+  try {
+    await User.create({
+      fullName,
+      email,
+      password,
+    });
+    return res.redirect("/user/signin");
+  } catch (error) {
+    console.error("Signup Error:", error.message);
+    const errorMessage =
+      error.code === 11000
+        ? "An account with this email already exists."
+        : "Account creation failed. Please ensure all fields are filled correctly.";
+    return res.render("signup", {
+      user: req.user,
+      error: errorMessage,
+    });
+  }
 });
 
 module.exports = router;

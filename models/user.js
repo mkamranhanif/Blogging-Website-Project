@@ -30,23 +30,21 @@ const userSchema = new Schema(
       default: "USER",
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-userSchema.pre("save", function (next) {
+userSchema.pre("save", async function () {
   const user = this;
 
   if (!user.isModified("password")) return;
 
-  const salt = randomBytes(16).toString();
+  const salt = randomBytes(16).toString("hex");
   const hashedPassword = createHmac("sha256", salt)
     .update(user.password)
     .digest("hex");
 
   this.salt = salt;
   this.password = hashedPassword;
-
-  next();
 });
 
 userSchema.static(
@@ -58,6 +56,10 @@ userSchema.static(
     const salt = user.salt;
     const hashedPassword = user.password;
 
+    if (!salt || !hashedPassword) {
+      throw new Error("Corrupted account data");
+    }
+
     const userProvidedHash = createHmac("sha256", salt)
       .update(password)
       .digest("hex");
@@ -67,7 +69,7 @@ userSchema.static(
 
     const token = createTokenForUser(user);
     return token;
-  }
+  },
 );
 
 const User = model("user", userSchema);
